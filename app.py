@@ -160,7 +160,8 @@ def draw_intersection(ctrl):
     """
     components.html(html, height=305)
 
-st.title("🚦 Dynamic AI Traffic Light (DQN vs. Fixed Timing)")
+st.title("Dynamic AI Traffic Light (DQN vs. Fixed Timing)")
+st.caption("AI Final Project: LH01 - Group 2")
 st.header("Live Random Case: Fixed Timing vs. AI DQN")
 
 model = load_model()
