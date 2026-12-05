@@ -167,7 +167,7 @@ st.header("Live Random Case: Fixed Timing vs. AI DQN")
 model = load_model()
 
 if "seed" not in st.session_state:
-    reset_simulation(seed=42)
+    reset_simulation()
 if "running" not in st.session_state:
     st.session_state["running"] = False
 
