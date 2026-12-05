@@ -6,7 +6,7 @@ import torch.nn as nn
 import streamlit as st
 import streamlit.components.v1 as components
 
-st.set_page_config(page_title="Dynamic AI Traffic Light", page_icon="🚦", layout="wide")
+st.set_page_config(page_title="Dynamic AI Traffic Light", layout="wide")
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 class TrafficDQN(nn.Module):
