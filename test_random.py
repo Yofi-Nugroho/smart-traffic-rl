@@ -26,8 +26,9 @@ RANDOM_CFG = SIM_DIR / "sim_random.sumocfg"
 OPPOSITE = {"N": "S", "S": "N", "E": "W", "W": "E"}
 ALL_DIRS = ["N", "E", "S", "W"]
 
+
 def generate_random_car_traffic(seed=None):
-    """Generates a 1-hour stochastic car-only traffic scenario with shifting 15-min waves."""
+    """Generates a 1-hour steady directional car-only traffic scenario per seed."""
     if seed is not None:
         random.seed(seed)
 
@@ -40,50 +41,45 @@ def generate_random_car_traffic(seed=None):
     print("Window (s)  |  North  |  East   |  South  |  West")
     print("-" * 53)
 
-    avg_probs = {arm: 0.0 for arm in ARMS}
+    begin = 0
+    end = 3600
+    arm_probs = {}
 
-    for period_idx in range(4):
-        begin = period_idx * 900
-        end = (period_idx + 1) * 900
-        arm_probs = {}
+    for arm in ARMS:
+        origin = arm[0]
 
-        for arm in ARMS:
-            origin = arm[0]
-            
-            total_prob = random.uniform(0.02, 0.22)
-            arm_probs[arm] = total_prob
-            avg_probs[arm] += total_prob / 4.0
+        total_prob = random.uniform(0.02, 0.22)
+        arm_probs[arm] = total_prob
 
-            straight_dir = OPPOSITE[origin]
-            turn_dirs = [d for d in ALL_DIRS if d not in (origin, straight_dir)]
+        straight_dir = OPPOSITE[origin]
+        turn_dirs = [d for d in ALL_DIRS if d not in (origin, straight_dir)]
 
-            
-            straight_prob = round(total_prob * 0.75, 4)
-            turn_split = random.uniform(0.3, 0.7)
-            turn1_prob = round(total_prob * 0.25 * turn_split, 4)
-            turn2_prob = round(total_prob * 0.25 * (1.0 - turn_split), 4)
+        straight_prob = round(total_prob * 0.75, 4)
+        turn_split = random.uniform(0.3, 0.7)
+        turn1_prob = round(total_prob * 0.25 * turn_split, 4)
+        turn2_prob = round(total_prob * 0.25 * (1.0 - turn_split), 4)
 
-            flows = [
-                (f"C2{straight_dir}", straight_prob, "straight"),
-                (f"C2{turn_dirs[0]}", turn1_prob, "turn1"),
-                (f"C2{turn_dirs[1]}", turn2_prob, "turn2"),
-            ]
+        flows = [
+            (f"C2{straight_dir}", straight_prob, "straight"),
+            (f"C2{turn_dirs[0]}", turn1_prob, "turn1"),
+            (f"C2{turn_dirs[1]}", turn2_prob, "turn2"),
+        ]
 
-            for idx, (dest, prob, label) in enumerate(flows):
-                if prob >= 0.001:
-                    flow_id = f"rand_p{period_idx}_{arm}_{label}_{idx}"
-                    lines.append(
-                        f'    <flow id="{flow_id}" type="car" begin="{begin}" end="{end}" '
-                        f'probability="{prob}" from="{arm}" to="{dest}"/>'
-                    )
+        for idx, (dest, prob, label) in enumerate(flows):
+            if prob >= 0.001:
+                flow_id = f"rand_{arm}_{label}_{idx}"
+                lines.append(
+                    f'    <flow id="{flow_id}" type="car" begin="{begin}" end="{end}" '
+                    f'probability="{prob}" from="{arm}" to="{dest}"/>'
+                )
 
-        print(
-            f"{begin:04d} - {end:04d} | "
-            f" {arm_probs['N2C']:.3f}  | "
-            f" {arm_probs['E2C']:.3f}  | "
-            f" {arm_probs['S2C']:.3f}  | "
-            f" {arm_probs['W2C']:.3f}"
-        )
+    print(
+        f"{begin:04d} - {end:04d} | "
+        f" {arm_probs['N2C']:.3f}  | "
+        f" {arm_probs['E2C']:.3f}  | "
+        f" {arm_probs['S2C']:.3f}  | "
+        f" {arm_probs['W2C']:.3f}"
+    )
 
     lines.append("</routes>")
     RANDOM_ROUTES.write_text("\n".join(lines) + "\n")
@@ -101,7 +97,8 @@ def generate_random_car_traffic(seed=None):
         "</configuration>\n"
     )
     print("-" * 53)
-    return avg_probs
+    return arm_probs
+
 
 def run_fixed_time():
     traci.start(["sumo", "-c", str(RANDOM_CFG), "--no-step-log", "true", "--waiting-time-memory", "1000"])
@@ -111,6 +108,7 @@ def run_fixed_time():
         total_delay += get_halting_count()
     traci.close()
     return total_delay
+
 
 def run_trained_ai(gui=False):
     if not WEIGHTS_OUT.exists():
@@ -155,6 +153,7 @@ def run_trained_ai(gui=False):
 
     traci.close()
     return total_delay
+
 
 if __name__ == "__main__":
     use_gui = "--gui" in sys.argv
